@@ -183,7 +183,7 @@ require("lazy").setup({
         "neovim/nvim-lspconfig",
         dependencies = { 'saghen/blink.cmp' },
         config = function()
-            local capabilities = require('blink.cmp').get_lsp_capabilities()
+            local capabilities = require('blink-cmp').get_lsp_capabilities()
             local lspconfig = require('lspconfig')
 
             lspconfig['lua_ls'].setup({ capabilities = capabilities })
@@ -297,210 +297,56 @@ require("lazy").setup({
         },
         version = '^1.0.0', -- optional: only update when a new 1.x version is released
     },
-    -- Blink CMP
+-- Minuet AI completion (Local Qwen FIM) with blink.cmp wiring
     {
-        'saghen/blink.cmp',
-        dependencies = { 'rafamadriz/friendly-snippets', 'milanglacier/minuet-ai.nvim' },
-        version = '1.*',
-        opts = {
-            -- 'default' (recommended) for mappings similar to built-in completions (C-y to accept)
-            -- 'super-tab' for mappings similar to vscode (tab to accept)
-            -- 'enter' for enter to accept
-            -- 'none' for no mappings
-            --
-            -- All presets have the following mappings:
-            -- C-space: Open menu or open docs if already open
-            -- C-n/C-p or Up/Down: Select next/previous item
-            -- C-e: Hide menu
-            -- C-k: Toggle signature help (if signature.enabled = true)
-            --
-            -- See :h blink-cmp-config-keymap for defining your own keymap
-          keymap = {
-                    preset = 'default',
-                    ['<A-y>'] = true,  -- Enable Minuet AI completion trigger
-                },
-
-            appearance = {
-                -- 'mono' (default) for 'Nerd Font Mono' or 'normal' for 'Nerd Font'
-                -- Adjusts spacing to ensure icons are aligned
-                nerd_font_variant = 'mono'
-            },
-
-            -- (Default) Only show the documentation popup when manually triggered
-            completion = {
-                documentation = { auto_show = true },
-                trigger = { prefetch_on_insert = false },
-            },
-
-            -- Default list of enabled providers defined so that you can extend it
-            -- elsewhere in your config, without redefining it, due to `opts_extend`
-            sources = {
-                default = { 'lsp', 'path', 'snippets', 'buffer', 'minuet' },
-                providers = {
-                    minuet = {
-                        name = 'minuet',
-                        module = 'minuet.blink',
-                        async = true,
-                        timeout_ms = 3000,
-                        score_offset = 50,
-                    },
-                },
-            },
-
-            -- (Default) Rust fuzzy matcher for typo resistance and significantly better performance
-            -- You may use a lua implementation instead by using `implementation = "lua"` or fallback to the lua implementation,
-            -- when the Rust fuzzy matcher is not available, by using `implementation = "prefer_rust"`
-            --
-            -- See the fuzzy documentation for more information
-            fuzzy = { implementation = "prefer_rust_with_warning" }
-        },
-        opts_extend = { "sources.default" }
-    },
-    {
-        "olimorris/codecompanion.nvim",
-        dependencies = {
-            "nvim-lua/plenary.nvim",
-            "nvim-treesitter/nvim-treesitter",
-            "hrsh7th/nvim-cmp",                      -- Optional: For using slash commands and variables in the chat buffer
-            "nvim-telescope/telescope.nvim",         -- Optional: For using slash commands
-            { "stevearc/dressing.nvim", opts = {} }, -- Optional: Improves `vim.ui.select`
-        },
+        "milanglacier/minuet-ai.nvim",
+        dependencies = { "nvim-lua/plenary.nvim" },
         config = function()
-            require("codecompanion").setup({
-                adapters = {
-                    anthropic = function()
-                        return require("codecompanion.adapters").extend("anthropic", {
-                            env = {
-                                api_key = "cmd:echo $ANTHROPIC_API_KEY"
-                            },
-                            schema = {
-                                model = {
-                                    default = "claude-sonnet-4-20250514"
-                                }
-                            }
-                        })
-                    end
-                },
-                strategies = {
-                    chat = {
-                        adapter = "anthropic",
+            require("minuet").setup({
+                provider = "openai_fim_compatible",
+                n_completions = 1,
+                context_window = 2048,
+                provider_options = {
+                    openai_fim_compatible = {
+                        api_key = "TERM",
+                        name = "Local-Qwen",
+                        end_point = "http://192.168.1.39:8080/v1/completions",
+                        model = "ggml-org-Qwen2.5-Coder-7B-Q8_0.gguf",
+                        optional = {
+                            max_tokens = 64,
+                            top_p = 0.9,
+                            stop = { "<|fim_prefix|>", "<|fim_suffix|>", "<|fim_middle|>", "<|endoftext|>", "<|file_sep|>" },
+                        },
                     },
-                    inline = {
-                        adapter = "anthropic",
-                    }
-                }
+                },
             })
         end,
     },
+    -- blink.cmp: completion engine with minuet as an AI source (v1 stable)
     {
-        "junegunn/fzf",
-        build = "./install --bin",
-    },
-    {
-        "junegunn/fzf.vim",
-    },
-    -- Claude Code integration
-    {
-        "coder/claudecode.nvim",
-        dependencies = { "folke/snacks.nvim" },
-        config = true,
-        keys = {
-            { "<leader>c",  nil,                             desc = "Claude Code" },
-            { "<leader>ct", "<cmd>ClaudeCode<cr>",           desc = "Toggle Claude Code" },
-            { "<leader>cs", "<cmd>ClaudeCodeSend<cr>",       mode = "v",                 desc = "Send selection to Claude" },
-            { "<leader>ca", "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Accept Claude diff" },
-            { "<leader>cr", "<cmd>ClaudeCodeDiffDeny<cr>",   desc = "Reject Claude diff" },
-        },
-    },
-    -- vim-slime: send code to tmux pane (IPython REPL workflow)
-    {
-        "jpalardy/vim-slime",
-        ft = { "python", "lua", "sh", "javascript", "typescript" },
-        init = function()
-            vim.g.slime_target = "tmux"
-            vim.g.slime_default_config = {
-                socket_name = vim.fn.split(vim.env.TMUX or "default", ",")[1] or "default",
-                target_pane = "{top-right}",
-            }
-            vim.g.slime_dont_ask_default = 1
-            vim.g.slime_bracketed_paste = 1
-            vim.g.slime_cell_delimiter = "# %%"
-        end,
-        keys = {
-            { "<leader>vs", "<cmd>SlimeConfig<cr>",     desc = "Slime: configure target pane" },
-            { "<leader>sc", "<Plug>SlimeSendCell",      desc = "Slime: send cell" },
-            { "<leader>sl", "<Plug>SlimeLineSend",      desc = "Slime: send line" },
-            { "<leader>sv", "<Plug>SlimeRegionSend",    mode = "v", desc = "Slime: send visual selection" },
-            { "<leader>sp", "<Plug>SlimeParagraphSend", desc = "Slime: send paragraph" },
-        },
-    },
-    -- VectorCode for semantic RAG code search
-    {
-        "Davidyz/VectorCode",
-        dependencies = { "nvim-lua/plenary.nvim" },
+        "saghen/blink.cmp",
+        version = "1.*",
         config = function()
-            require("vectorcode").setup {
-                n_query = 1,
-            }
-        end,
-    },
-    -- Minuet AI completion with VectorCode integration
-    {
-        "milanglacier/minuet-ai.nvim",
-        dependencies = {
-            "nvim-lua/plenary.nvim",
-            "Davidyz/VectorCode",
-        },
-        config = function()
-            local has_vc, vectorcode_config = pcall(require, "vectorcode.config")
-            local vectorcode_cacher = nil
-            if has_vc then
-                vectorcode_cacher = vectorcode_config.get_cacher_backend()
-            end
-
-            local RAG_Context_Window_Size = 8000
-
-            local provider_options = {
-                openai_fim_compatible = {
-                    model = "qwen2.5-coder:7b-instruct-q5_K_M",
-                    template = {
-                        prompt = function(pref, suff, _)
-                            local prompt_message = ""
-                            if has_vc then
-                                for _, file in ipairs(vectorcode_cacher.query_from_cache(0)) do
-                                    prompt_message = prompt_message
-                                        .. "<|file_sep|>"
-                                        .. file.path
-                                        .. "\n"
-                                        .. file.document
-                                end
-                            end
-
-                            prompt_message = vim.fn.strcharpart(
-                                prompt_message,
-                                0,
-                                RAG_Context_Window_Size
-                            )
-
-                            return prompt_message
-                                .. "<|fim_prefix|>"
-                                .. pref
-                                .. "<|fim_suffix|>"
-                                .. suff
-                                .. "<|fim_middle|>"
-                        end,
-                        suffix = false,
+            require("blink-cmp").setup({
+                keymap = {
+                    ["<A-y>"] = require("minuet").make_blink_map(),
+                },
+                sources = {
+                    default = { "lsp", "path", "buffer", "snippets", "minuet" },
+                    providers = {
+                        minuet = {
+                            name = "minuet",
+                            module = "minuet.blink",
+                            async = true,
+                            timeout_ms = 3000,
+                            score_offset = 50,
+                        },
                     },
                 },
-            }
-
-          require("minuet").setup {
-                 provider = "openai_fim_compatible",
-                 provider_options = provider_options,
-             }
-             vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter" }, {
-   command = "checktime"
- })
+                completion = {
+                    trigger = { prefetch_on_insert = false },
+                },
+            })
         end,
-    },
+    }
 })

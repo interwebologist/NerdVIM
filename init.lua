@@ -16,9 +16,12 @@ local enable_timers = false -- Set to false to disable all micro break and break
 local microbreak_interval = 10
 local restbreak_interval = 60
 
+
+--autoreload agent changes
+vim.o.autoread = true
 -- presistent undo
 vim.opt.undofile = true
-vim.opt.undodir = "~/.config/nvim/undo"
+vim.opt.undodir = ".vim_undo"
 vim.opt.clipboard = "unnamedplus" -- Clipboard integration
 --Setup for Python Focus
 vim.o.tabstop = 4                 -- Number of spaces a tab counts for
@@ -297,7 +300,7 @@ require("lazy").setup({
         },
         version = '^1.0.0', -- optional: only update when a new 1.x version is released
     },
--- Minuet AI completion (Local Qwen FIM) with blink.cmp wiring
+    -- Minuet AI completion (Local Qwen FIM) with blink.cmp wiring
     {
         "milanglacier/minuet-ai.nvim",
         dependencies = { "nvim-lua/plenary.nvim" },

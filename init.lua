@@ -307,14 +307,14 @@ require("lazy").setup({
         config = function()
             require("minuet").setup({
                 provider = "openai_fim_compatible",
-                n_completions = 1,
+                n_completions = 3,
                 context_window = 2048,
                 provider_options = {
                     openai_fim_compatible = {
                         api_key = "TERM",
                         name = "Local-Qwen",
-                        end_point = "http://192.168.1.39:8080/v1/completions",
-                        model = "ggml-org-Qwen2.5-Coder-7B-Q8_0.gguf",
+                        end_point = "http://192.168.1.39:8000/v1/completions",
+                        model = "/opt/models/ggml-org-Qwen2.5-Coder-7B-Q8_0.gguf",
                         optional = {
                             max_tokens = 64,
                             top_p = 0.9,
@@ -332,7 +332,7 @@ require("lazy").setup({
         config = function()
             require("blink-cmp").setup({
                 keymap = {
-                    ["<A-y>"] = require("minuet").make_blink_map(),
+                    ["<leader>y"] = require("minuet").make_blink_map(),
                 },
                 sources = {
                     default = { "lsp", "path", "buffer", "snippets", "minuet" },

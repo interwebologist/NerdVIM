@@ -307,8 +307,11 @@ require("lazy").setup({
         config = function()
             require("minuet").setup({
                 provider = "openai_fim_compatible",
-                n_completions = 3,
-                context_window = 2048,
+                n_completions = 1,
+                context_window = 16000, -- whole file should be seen.
+                debounce = 400,         -- Wait 400ms after stopping typing
+                throttle = 500,         -- Your R9700 can easily handle 2 requests/sec
+                request_timeout = 3,    -- drop anything taking longer then this
                 provider_options = {
                     openai_fim_compatible = {
                         api_key = "TERM",
@@ -316,8 +319,9 @@ require("lazy").setup({
                         end_point = "http://192.168.1.39:8000/v1/completions",
                         model = "/opt/models/ggml-org-Qwen2.5-Coder-7B-Q8_0.gguf",
                         optional = {
-                            max_tokens = 64,
+                            max_tokens = 128,
                             top_p = 0.9,
+                            temp = 0.1,
                             stop = { "<|fim_prefix|>", "<|fim_suffix|>", "<|fim_middle|>", "<|endoftext|>", "<|file_sep|>" },
                         },
                     },

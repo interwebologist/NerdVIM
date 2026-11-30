@@ -309,9 +309,9 @@ require("lazy").setup({
                 provider = "openai_fim_compatible",
                 n_completions = 1,
                 context_window = 16000, -- whole file should be seen.
-                debounce = 400,         -- Wait 400ms after stopping typing
+                debounce = 200,         -- Wait 400ms after stopping typing
                 throttle = 500,         -- Your R9700 can easily handle 2 requests/sec
-                request_timeout = 3,    -- drop anything taking longer then this
+                request_timeout = 4,    -- drop anything taking longer then this
                 provider_options = {
                     openai_fim_compatible = {
                         api_key = "TERM",
